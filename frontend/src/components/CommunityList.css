@@ -1,0 +1,47 @@
+.community-list {
+  padding: 1rem;
+}
+
+.community-list h3 {
+  font-size: 0.875rem;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 0.75rem;
+  padding-left: 0.5rem;
+}
+
+.community-list ul {
+  list-style: none;
+}
+
+.community-item {
+  padding: 1rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  margin-bottom: 0.5rem;
+}
+
+.community-item:hover {
+  background-color: #f0f4ff;
+}
+
+.community-item.selected {
+  background-color: #2563eb;
+  color: white;
+}
+
+.community-item.selected .community-location {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.community-name {
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.community-location {
+  font-size: 0.8rem;
+  color: #666;
+}
