@@ -1,0 +1,198 @@
+JWT Authentication Implementation Guide for Civio Project
+=========================================================
+
+OVERVIEW
+--------
+This document details how JWT (JSON Web Token) authentication was implemented to connect the Django backend with the React frontend for user login and registration.
+
+
+INSTALLED PACKAGES
+------------------
+
+Backend (Python/Django):
+1. djangorestframework (3.16.1)
+   - Provides REST API framework for Django
+   - Required to create API endpoints for authentication
+
+2. djangorestframework-simplejwt (5.5.1)
+   - Provides JWT authentication for Django REST Framework
+   - Handles token generation, validation, and refresh
+
+3. django-cors-headers (4.9.0)
+   - Handles Cross-Origin Resource Sharing (CORS)
+   - Required to allow frontend (localhost:5173) to communicate with backend (localhost:8000)
+
+
+Backend Configuration Updates
+------------------------------
+
+1. backend/settings.py - Added to INSTALLED_APPS:
+   - 'corsheaders'
+   - 'rest_framework'
+
+2. backend/settings.py - Added to MIDDLEWARE (at the top):
+   - 'corsheaders.middleware.CorsMiddleware'
+
+3. backend/settings.py - Added REST_FRAMEWORK configuration:
+   ```python
+   REST_FRAMEWORK = {
+       'DEFAULT_AUTHENTICATION_CLASSES': (
+           'rest_framework_simplejwt.authentication.JWTAuthentication',
+       ),
+   }
+   ```
+
+4. backend/settings.py - Added SIMPLE_JWT configuration:
+   ```python
+   from datetime import timedelta
+   
+   SIMPLE_JWT = {
+       'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),
+       'AUTH_HEADER_TYPES': ('Bearer',),
+   }
+   ```
+
+5. backend/settings.py - Added CORS configuration:
+   ```python
+   CORS_ALLOWED_ORIGINS = [
+       "http://localhost:5173",
+       "http://127.0.0.1:5173",
+   ]
+   ```
+
+
+Backend API Endpoints Created
+-----------------------------
+
+1. users/views.py - Created two view classes:
+   
+   a) RegisterView - Handles user registration
+      - Accepts: username, email, password
+      - Returns: user data, access token, refresh token
+      - Validates username uniqueness
+      - Creates new User object in database
+   
+   b) LoginView - Handles user login
+      - Accepts: username, password
+      - Returns: user data, access token, refresh token
+      - Uses Django's authenticate() to verify credentials
+
+2. users/urls.py - Created new file with URL patterns:
+   ```python
+   from django.urls import path
+   from .views import RegisterView, LoginView
+   
+   urlpatterns = [
+       path('register/', RegisterView.as_view(), name='register'),
+       path('login/', LoginView.as_view(), name='login'),
+   ]
+   ```
+
+3. backend/urls.py - Updated to include auth routes:
+   ```python
+   from django.contrib import admin
+   from django.urls import path, include
+   from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+   
+   urlpatterns = [
+       path('admin/', admin.site.urls),
+       path('api/auth/', include('users.urls')),
+       path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+       path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+   ]
+   ```
+
+
+Frontend (React) Implementation
+--------------------------------
+
+1. Installed axios package for HTTP requests
+   - Command: npm install axios
+
+
+Frontend Files Created
+----------------------
+
+1. src/context/AuthContext.jsx - Authentication context provider
+   - Manages user state (logged in/out)
+   - Provides login(), register(), logout() functions
+   - Stores JWT tokens in localStorage
+   - Sets up axios default Authorization header
+   - API_URL: http://127.0.0.1:8000
+
+2. src/components/auth/AuthModal.jsx - Login and Register modals
+   - LoginModal component
+   - RegisterModal component
+   - Form handling with error display
+
+3. src/components/auth/AuthModal.css - Modal styling
+   - Overlay, modal positioning
+   - Form styling
+
+
+Frontend Files Updated
+----------------------
+
+1. src/main.jsx - Wrapped app in AuthProvider:
+   ```javascript
+   import { AuthProvider } from './context/AuthContext'
+   
+   ReactDOM.createRoot(document.getElementById('root')).render(
+     <React.StrictMode>
+       <AuthProvider>
+         <App />
+       </AuthProvider>
+     </React.StrictMode>,
+   )
+   ```
+
+2. src/components/Navbar.jsx - Updated to show login/register buttons:
+   - Added useState for modal visibility
+   - Added useAuth hook to get user, login, logout
+   - Shows Login/Register buttons when logged out
+   - Shows username and Logout button when logged in
+   - Opens modal on button click
+
+
+How It All Connects
+-------------------
+
+1. User clicks "Login" or "Register" button in Navbar
+2. Modal opens with form
+3. User enters credentials and submits
+4. Frontend sends POST request to Django API:
+   - Login: http://127.0.0.1:8000/api/auth/login/
+   - Register: http://127.0.0.1:8000/api/auth/register/
+5. Django validates credentials using django.contrib.auth
+6. On success, djangorestframework-simplejwt generates:
+   - Access token (valid for 60 minutes)
+   - Refresh token (valid for 1 day)
+7. Django returns tokens and user data to frontend
+8. Frontend stores tokens in localStorage
+9. Frontend sets axios default header for future requests
+10. User state is updated, navbar updates to show logged in state
+
+
+Testing the Implementation
+--------------------------
+
+1. Start Django backend:
+   cd backend
+   python manage.py runserver
+
+2. Start React frontend:
+   cd frontend
+   npm run dev
+
+3. Open http://localhost:5173 in browser
+
+4. Click Login or Register buttons to test authentication
+
+
+API Endpoints Summary
+---------------------
+
+- POST /api/auth/register/ - Register new user
+- POST /api/auth/login/ - Login user
+- POST /api/token/ - Obtain JWT token pair
+- POST /api/token/refresh/ - Refresh access token
